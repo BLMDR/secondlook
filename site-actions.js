@@ -45,7 +45,7 @@ class SiteActions {
   static checkAction() {
     return {
       name: "check_token",
-      description: "Check one Solana token by its mint address and show the report on the page: flags (warning, watch, OK) with plain explanations, price, liquidity, main pool age, 24h buyers and sellers, holder count and top 10 share, and the mint and freeze authority read from Solana. Every figure has a source link. Returns ok false with a reason when the address is wrong or unknown.",
+      description: "Check one Solana token by its mint address and show the report on the page: flags (warning, watch, OK) with plain explanations, price, liquidity, how long it has traded (oldest top pool), 24h buyers and sellers in its deepest pool, holder count and top 10 share, and the mint and freeze authority read from Solana. Every figure has a source link. Returns ok false with a reason when the address is wrong or unknown.",
       effect: "read",
       inputSchema: { type: "object", additionalProperties: false, required: ["address"], properties: { address: SiteActions.ADDRESS } },
       execute: (args) => App.page.check(args.address),
