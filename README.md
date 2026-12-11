@@ -9,7 +9,8 @@ a name and it tells you, in plain words, what could hurt you:
   authority, read straight from the token's mint account on Solana mainnet.
 - **Token-2022 traps**: a permanent delegate that can move your tokens, transfer fees,
   transfer hooks, pausable transfers, accounts frozen by default.
-- **Thin liquidity**, a **pool born yesterday**, **more sellers than buyers** in the last 24 hours.
+- **Thin liquidity**, **trading that started yesterday**, **more sellers than buyers** in the last 24 hours.
+- **Copycats**: when you search by name, tokens listed on CoinGecko come first, and each result says whether CoinGecko lists it.
 - **A few wallets holding most of the supply**, and CoinGecko's honeypot and creator-share data.
 
 Every number links to the data behind it. The rules behind each flag are public on the
@@ -41,7 +42,8 @@ user swaps.
 | Price, market cap, FDV, liquidity, 24h volume, top pools with age, buyers and sellers | `/networks/solana/tokens/{address}?include=top_pools` |
 | Holder count, top 10 share, honeypot flag, creator share, image | `/networks/solana/tokens/{address}/info` |
 | Top 10 holder list (paid plans) | `/networks/solana/tokens/{address}/top_holders` |
-| Find a token by name or ticker | `/search/pools?network=solana&include=base_token` |
+| Find a token by name or ticker; listed tokens first | `/search/pools?network=solana&include=base_token,quote_token`, then `/networks/solana/tokens/multi/{addresses}` |
+| Show a token launched in the last hour | `/networks/solana/new_pools?include=base_token` |
 
 Without a key, SecondLook calls CoinGecko's public onchain API (GeckoTerminal). A visitor
 can add their own CoinGecko API key in **Data settings**; it is saved only in their
