@@ -61,7 +61,7 @@ class BridgeActions {
   static searchAction() {
     return {
       name: "search_tokens",
-      description: "Find Solana tokens by name or ticker. Returns candidates with address, liquidity and pool count. Several tokens can share a ticker. Changes nothing.",
+      description: "Find Solana tokens by name or ticker. Returns candidates with address, liquidity across all pools and whether CoinGecko lists them (listed ones first). Several tokens can share a ticker. Changes nothing.",
       effect: "read",
       availability: "bridge",
       callerOrigins: BridgeActions.EVERY_SITE,
