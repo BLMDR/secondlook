@@ -46,7 +46,7 @@ class BridgeActions {
   static checkAction() {
     return {
       name: "check_token",
-      description: "Check one Solana token before a swap. Returns flags (warning, watch, OK) with plain explanations, price, liquidity, how long it has traded (oldest top pool), 24h buyers and sellers in its deepest pool, holder concentration, and the mint and freeze authority read from Solana, each with a source link. Changes nothing. Information, not financial advice.",
+      description: "Check one Solana token before a swap. Returns flags (warning, watch, OK) with plain explanations, price, liquidity, whether CoinGecko lists it, the age of its oldest top pool, 24h buyers and sellers in its deepest pool, holder concentration, and the mint and freeze authority read from Solana, each with a source link. Changes nothing. Information, not financial advice.",
       effect: "read",
       availability: "bridge",
       callerOrigins: BridgeActions.EVERY_SITE,
