@@ -236,14 +236,15 @@ class SecondLookPage {
     const box = SecondLookPage.byId("report");
     if (!box) return;
     Dom.clear(box);
-    box.append(
+    const parts = [
       SecondLookPage.reportHeader(report),
       SecondLookPage.summaryLine(report),
       SecondLookPage.flagList(report),
       SecondLookPage.factTable(report),
       SecondLookPage.holderList(report),
       SecondLookPage.footnote(report),
-    );
+    ];
+    box.append(...parts.filter(Boolean));
     box.scrollIntoView?.({ behavior: "smooth", block: "start" });
   }
 
@@ -355,7 +356,7 @@ class SecondLookPage {
         Dom.el("div", {}, [
           Dom.el("strong", { textContent: `${c.name} (${c.symbol})` }),
           Dom.el("p", { className: "mono", textContent: c.address }),
-          Dom.el("small", { textContent: `${Flags.usd(c.liquidityUsd)} liquidity in ${c.poolCount} matching pool${c.poolCount > 1 ? "s" : ""}` }),
+          Dom.el("small", { textContent: `${c.listedOnCoinGecko ? "Listed on CoinGecko" : "Not listed on CoinGecko"} · ${Flags.usd(c.liquidityUsd)} liquidity in all pools` }),
         ]),
         Dom.el("button", { type: "button", className: "btn", textContent: "Check", dataset: { action: "check", address: c.address } }),
       ]))),

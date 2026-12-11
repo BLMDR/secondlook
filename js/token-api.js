@@ -177,7 +177,7 @@ export class TokenApi {
   static EXAMPLES = [
     { label: "BONK", address: "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263" },
     { label: "JUP", address: "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN" },
-    { label: "USDC", address: "EPjFWdd5AufqSNqyM8sdEVXiJ7zgu7JnAovQz3JRRbx3" },
+    { label: "USDC", address: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v" },
   ];
 
   /**
@@ -220,35 +220,63 @@ export class TokenApi {
   /**
    * Find Solana tokens by name or ticker, through the pools that trade them.
    *
-   * :param query: A name, ticker or address.
-   * :return: {ok, query, candidates:[{name, symbol, address, liquidityUsd, poolCount}]}.
+   * Tokens listed on CoinGecko come first, then by liquidity across all their pools,
+   * because copycat tokens often share a famous name or ticker.
+   *
+   * :param query: A name or ticker.
+   * :return: {ok, query, candidates:[{name, symbol, address, liquidityUsd, listedOnCoinGecko,
+   *   coingeckoId}], note} or {ok: false, reason}.
    */
   static async search(query) {
     const text = String(query || "").trim();
     if (text.length < 2 || text.length > 60) {
       return { ok: false, reason: "Give a token name or ticker of 2 to 60 characters." };
     }
-    const reply = await TokenApi.getJson(`/search/pools?query=${encodeURIComponent(text)}&network=${TokenApi.NETWORK}&include=base_token`);
-    if (!reply.ok) return reply;
-    return { ok: true, query: text, candidates: TokenApi.candidates(reply.body), source: DataSource.describe(), note: "Several tokens can share a name or ticker. Compare the address before checking or buying." };
+    const pools = await TokenApi.getJson(`/search/pools?query=${encodeURIComponent(text)}&network=${TokenApi.NETWORK}&include=base_token,quote_token`);
+    if (!pools.ok) return pools;
+    const addresses = TokenApi.matchingTokens(pools.body, text);
+    if (!addresses.length) return { ok: true, query: text, candidates: [], source: DataSource.describe(), note: "No Solana token with this name or ticker was found. Try the token's address." };
+    const tokens = await TokenApi.getJson(`/networks/${TokenApi.NETWORK}/tokens/multi/${addresses.join(",")}`);
+    if (!tokens.ok) return tokens;
+    return {
+      ok: true,
+      query: text,
+      candidates: TokenApi.candidates(tokens.body),
+      source: DataSource.describe(),
+      note: "Several tokens can share a name or ticker. Tokens listed on CoinGecko come first. Compare the address with the project's official site before you buy.",
+    };
+  }
+
+  /**
+   * The addresses of tokens in the search results whose name or symbol contains the query.
+   */
+  static matchingTokens(body, text) {
+    const needle = text.toLowerCase();
+    const found = [];
+    for (const item of body.included || []) {
+      const attrs = item.attributes || {};
+      const name = String(attrs.name || "").toLowerCase();
+      const symbol = String(attrs.symbol || "").toLowerCase();
+      if (attrs.address && (name.includes(needle) || symbol.includes(needle)) && !found.includes(attrs.address)) {
+        found.push(attrs.address);
+      }
+    }
+    return found.slice(0, 20);
   }
 
   static candidates(body) {
-    const tokens = new Map((body.included || []).map((item) => [item.id, item.attributes || {}]));
-    const byAddress = new Map();
-    for (const pool of body.data || []) {
-      const tokenId = pool.relationships?.base_token?.data?.id;
-      const token = tokens.get(tokenId);
-      if (!token?.address) continue;
-      const entry = byAddress.get(token.address) || { name: token.name, symbol: token.symbol, address: token.address, liquidityUsd: 0, poolCount: 0 };
-      entry.liquidityUsd += Number(pool.attributes?.reserve_in_usd || 0);
-      entry.poolCount += 1;
-      byAddress.set(token.address, entry);
-    }
-    return [...byAddress.values()]
-      .sort((a, b) => b.liquidityUsd - a.liquidityUsd)
-      .slice(0, 8)
-      .map((entry) => ({ ...entry, liquidityUsd: Math.round(entry.liquidityUsd) }));
+    return (body.data || [])
+      .map((item) => item.attributes || {})
+      .map((attrs) => ({
+        name: attrs.name,
+        symbol: attrs.symbol,
+        address: attrs.address,
+        liquidityUsd: Math.round(TokenApi.number(attrs.total_reserve_in_usd) || 0),
+        listedOnCoinGecko: Boolean(attrs.coingecko_coin_id),
+        coingeckoId: attrs.coingecko_coin_id || null,
+      }))
+      .sort((a, b) => Number(b.listedOnCoinGecko) - Number(a.listedOnCoinGecko) || b.liquidityUsd - a.liquidityUsd)
+      .slice(0, 8);
   }
 
   static async tokenWithPools(mint) {
@@ -282,7 +310,7 @@ export class TokenApi {
       if (!response.ok) return { ok: false, status: response.status, reason: `CoinGecko answered ${response.status}.` };
       return { ok: true, body: await response.json() };
     } catch {
-      return { ok: false, reason: "CoinGecko could not be reached. Check the connection and try again." };
+      return { ok: false, reason: "CoinGecko did not answer. This is usually its free rate limit: wait a minute, or add your own CoinGecko API key in Data settings." };
     }
   }
 
