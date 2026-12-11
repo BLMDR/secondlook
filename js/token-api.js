@@ -320,7 +320,7 @@ export class TokenApi {
   static report(mint, market, info, chain, topHolders) {
     const token = TokenApi.tokenFacts(mint, market, info, chain);
     const pools = market.ok ? (market.body.included || []).filter((item) => item.type === "pool") : [];
-    const pool = TokenApi.poolFacts(pools[0]);
+    const pool = TokenApi.poolFacts(pools);
     const holders = TokenApi.holderFacts(info, topHolders);
     const marketFacts = TokenApi.marketFacts(market, pools.length);
     const report = {
@@ -368,18 +368,29 @@ export class TokenApi {
     };
   }
 
-  static poolFacts(pool) {
-    if (!pool) return null;
-    const attrs = pool.attributes || {};
+  /**
+   * Facts about the token's pools: the deepest pool for trading figures, and the oldest
+   * pool for how long the token has traded.
+   *
+   * :param pools: The top pools CoinGecko returned for the token.
+   * :return: The pool facts, or null when there is no pool.
+   */
+  static poolFacts(pools) {
+    if (!pools.length) return null;
+    const reserve = (p) => TokenApi.number(p.attributes?.reserve_in_usd) || 0;
+    const main = pools.reduce((best, p) => (reserve(p) > reserve(best) ? p : best), pools[0]);
+    const created = pools.map((p) => p.attributes?.pool_created_at).filter(Boolean).map((d) => new Date(d).getTime());
+    const oldest = created.length ? Math.min(...created) : null;
+    const attrs = main.attributes || {};
     const tx = attrs.transactions?.h24 || {};
-    const created = attrs.pool_created_at ? new Date(attrs.pool_created_at) : null;
     return {
       name: attrs.name || null,
       address: attrs.address || null,
-      dex: pool.relationships?.dex?.data?.id || null,
+      dex: main.relationships?.dex?.data?.id || null,
       liquidityUsd: TokenApi.number(attrs.reserve_in_usd),
-      createdAt: attrs.pool_created_at || null,
-      ageDays: created ? Math.max(0, Math.floor((Date.now() - created.getTime()) / 86400000)) : null,
+      oldestPoolCreatedAt: oldest ? new Date(oldest).toISOString() : null,
+      ageDays: oldest ? Math.max(0, Math.floor((Date.now() - oldest) / 86400000)) : null,
+      poolsCompared: pools.length,
       priceChange24hPercent: TokenApi.number(attrs.price_change_percentage?.h24),
       buys24h: tx.buys ?? null,
       sells24h: tx.sells ?? null,
@@ -491,10 +502,10 @@ export class Flags {
     if (!pool) return [];
     const t = TokenApi.THRESHOLDS;
     const flags = [];
-    if (pool.ageDays !== null && pool.ageDays < t.poolAgeHighDays) flags.push(Flags.make("pool_new", Flags.HIGH, "Pool is less than a day old", "The main trading pool was created in the last 24 hours. New pools are where most rug pulls happen.", "coingecko"));
-    else if (pool.ageDays !== null && pool.ageDays < t.poolAgeCautionDays) flags.push(Flags.make("pool_young", Flags.CAUTION, "Pool is less than a week old", `The main trading pool is ${pool.ageDays} days old.`, "coingecko"));
+    if (pool.ageDays !== null && pool.ageDays < t.poolAgeHighDays) flags.push(Flags.make("pool_new", Flags.HIGH, "Trading started less than a day ago", "Even the oldest of its top pools was created in the last 24 hours. Brand-new tokens are where most rug pulls happen.", "coingecko"));
+    else if (pool.ageDays !== null && pool.ageDays < t.poolAgeCautionDays) flags.push(Flags.make("pool_young", Flags.CAUTION, "Trading started less than a week ago", `The oldest of its top pools is ${pool.ageDays} days old.`, "coingecko"));
     if (pool.buyers24h && pool.sellers24h && pool.sellers24h >= t.sellerRatioCaution * pool.buyers24h) {
-      flags.push(Flags.make("selling_pressure", Flags.CAUTION, "More sellers than buyers", `In the last 24 hours ${pool.sellers24h} wallets sold and ${pool.buyers24h} bought in the main pool.`, "coingecko"));
+      flags.push(Flags.make("selling_pressure", Flags.CAUTION, "More sellers than buyers", `In the last 24 hours ${pool.sellers24h} wallets sold and ${pool.buyers24h} bought in its deepest pool.`, "coingecko"));
     }
     return flags;
   }
