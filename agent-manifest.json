@@ -1,0 +1,83 @@
+{
+  "brand": "SecondLook Assistant",
+  "networks": [
+    {
+      "name": "second_look",
+      "front_man": "second_look_assistant",
+      "hocon": "./second_look.network.json",
+      "description": "Check any Solana token before you swap: liquidity, pool age, buyers and sellers, holder concentration and the mint and freeze authority read from Solana, explained in plain words in any language. Data by Coingecko API.",
+      "tags": [
+        "agentified-website",
+        "solana",
+        "crypto",
+        "token-safety",
+        "coingecko"
+      ],
+      "sample_queries": [
+        "Check BONK before I buy it.",
+        "Перевір токен DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263 — чи можна його безпечно купити?",
+        "What does 'freeze authority' mean for USDC?",
+        "Compare BONK and JUP for me.",
+        "Should I put my savings into this memecoin?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agent and page-local actions only. Page actions read public market data from CoinGecko and token mint accounts from Solana."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "second_look",
+    "front_man": "second_look_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#3b2f8f"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "second_look",
+        "front_man": "second_look_assistant",
+        "aliases": [
+          "second_look",
+          "second_look_assistant"
+        ],
+        "url": "second_look"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_page_state",
+      "check_token",
+      "search_tokens",
+      "compare_tokens"
+    ]
+  }
+}

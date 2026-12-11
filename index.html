@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SecondLook — check a Solana token before you swap</title>
+    <meta name="description" content="SecondLook checks any Solana token before you swap: liquidity, pool age, buyers and sellers, holder concentration and the mint and freeze authority read from Solana, in plain words and any language. Data by Coingecko API.">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="styles.css">
+    <script type="module" src="js/app.js"></script>
+    <script type="module" src="site.js"></script>
+  </head>
+  <body>
+    <header class="site">
+      <div class="wrap">
+        <a class="logo" href="#top" aria-label="SecondLook home">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="11" cy="14" r="7" fill="none" stroke="#3b2f8f" stroke-width="3"/><circle cx="21" cy="14" r="7" fill="none" stroke="#3b2f8f" stroke-width="3" opacity=".55"/><circle cx="11" cy="14" r="2.4" fill="#3b2f8f"/></svg>
+          SecondLook
+        </a>
+        <nav aria-label="Main navigation"><a href="#check">Check a token</a><a href="#assistant">Ask in any language</a><a href="#rules">How we flag</a><a href="#how">For agents</a></nav>
+      </div>
+    </header>
+
+    <main id="top" class="wrap">
+      <section class="hero" aria-labelledby="hero-heading">
+        <h1 id="hero-heading">Take a second look before you swap.</h1>
+        <p class="lead">Paste any Solana token. SecondLook reads its market data from CoinGecko and its mint account straight from Solana, then tells you in plain words what could hurt you: supply that can still grow, holdings that can be frozen, thin liquidity, a pool born yesterday, a few wallets holding everything. Every number links to its data.</p>
+        <ul class="pill-row" aria-label="What SecondLook checks">
+          <li>Mint &amp; freeze authority</li><li>Token-2022 extensions</li><li>Liquidity</li><li>Pool age</li><li>Buyers vs sellers</li><li>Holder concentration</li>
+        </ul>
+      </section>
+
+      <section id="check" class="panel" aria-labelledby="check-heading">
+        <h2 id="check-heading">Check a token</h2>
+        <form id="check-form" class="search">
+          <label class="span4">Token address, name or ticker
+            <input name="query" placeholder="e.g. DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263 or BONK" maxlength="60" autocomplete="off" spellcheck="false">
+          </label>
+          <button class="btn" type="submit">Check</button>
+        </form>
+        <p class="examples">Try:
+          <button type="button" class="link-btn" data-action="check" data-address="DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263">BONK</button> ·
+          <button type="button" class="link-btn" data-action="check" data-address="JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN">JUP</button> ·
+          <button type="button" class="link-btn" data-action="check" data-address="EPjFWdd5AufqSNqyM8sdEVXiJ7zgu7JnAovQz3JRRbx3">USDC (why a freeze authority can be fine)</button>
+        </p>
+      </section>
+
+      <div class="layout">
+        <section id="report" class="panel report" aria-live="polite">
+          <p class="muted">The report appears here. SecondLook gives information, not financial advice: a clean report does not make a token safe.</p>
+        </section>
+        <aside>
+          <div class="panel">
+            <h2>Recent checks</h2>
+            <ol id="history" class="history"></ol>
+            <p class="assistant-note">Kept in this browser only.</p>
+          </div>
+          <div class="panel">
+            <h2>Data settings</h2>
+            <p id="data-status" class="assistant-note"></p>
+            <form id="data-form" class="data-form">
+              <label>Your CoinGecko API plan
+                <select name="plan"><option value="pro">Analyst or higher (Pro API)</option><option value="demo">Demo (free)</option></select>
+              </label>
+              <label>Your CoinGecko API key (optional)
+                <input name="key" type="password" autocomplete="off" placeholder="Saved in this browser only">
+              </label>
+              <div class="row"><button class="btn" type="submit">Save key</button><button class="btn ghost" type="button" data-action="forget-key">Forget key</button></div>
+            </form>
+            <p class="assistant-note">Without a key, SecondLook uses CoinGecko's public onchain API. A paid-plan key adds the top 10 holder list.</p>
+          </div>
+        </aside>
+      </div>
+
+      <section id="assistant" class="assistant panel" aria-labelledby="assistant-heading">
+        <h2 id="assistant-heading">Ask SecondLook in any language</h2>
+        <p>Ask in your own words, such as “Is it risky to buy BONK?” in Spanish or Ukrainian. The assistant checks the token, explains each warning in plain words and compares tokens. It never tells you to buy or sell.</p>
+        <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. Never share a seed phrase or private key with anyone, including this assistant.</p>
+        <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+        <div id="agent-app">
+          <div data-ns-slot="header"></div>
+          <div class="assistant-panels">
+            <div data-ns-slot="chat"></div>
+            <div data-ns-slot="agents"></div>
+          </div>
+          <div data-ns-slot="settings"></div>
+        </div>
+      </section>
+
+      <section id="rules" class="panel" aria-labelledby="rules-heading">
+        <h2 id="rules-heading">How we flag</h2>
+        <table class="facts rules">
+          <thead><tr><th>Check</th><th>Warning</th><th>Watch</th><th>Data</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Mint authority</th><td>Still active: supply can grow</td><td>—</td><td>Solana mint account</td></tr>
+            <tr><th scope="row">Freeze authority</th><td>Present: holdings can be frozen (normal for regulated stablecoins)</td><td>—</td><td>Solana mint account</td></tr>
+            <tr><th scope="row">Token-2022 extensions</th><td>Permanent delegate, pausable, accounts frozen by default</td><td>Transfer fee, transfer hook</td><td>Solana mint account</td></tr>
+            <tr><th scope="row">Liquidity, all pools</th><td>Under $10K</td><td>Under $100K</td><td>CoinGecko onchain</td></tr>
+            <tr><th scope="row">Main pool age</th><td>Under 1 day</td><td>Under 7 days</td><td>CoinGecko onchain</td></tr>
+            <tr><th scope="row">Top 10 holders' share</th><td>80% or more</td><td>50% or more</td><td>CoinGecko onchain</td></tr>
+            <tr><th scope="row">Wallets selling vs buying, 24h</th><td>—</td><td>Twice as many sellers</td><td>CoinGecko onchain</td></tr>
+            <tr><th scope="row">CoinGecko security data</th><td>Possible honeypot</td><td>Creator holds 10% or more</td><td>CoinGecko onchain</td></tr>
+          </tbody>
+        </table>
+        <p class="assistant-note">Top holders can include pools, exchanges and burn addresses, so read the share together with the list. These checks can miss problems.</p>
+      </section>
+
+      <section id="how" aria-labelledby="how-heading">
+        <h2 id="how-heading">An open agentic website</h2>
+        <div class="how">
+          <div><h3>Open network file</h3><p>The agent network is public JSON: <a href="second_look.network.json">second_look.network.json</a>, listed in <a href="agent-manifest.json">agent-manifest.json</a>.</p></div>
+          <div><h3>Runs in your browser</h3><p>No server, no wallet connection. Market data from CoinGecko, mint accounts from Solana mainnet, AI from the provider you choose.</p></div>
+          <div><h3>Callable by wallets and other agents</h3><p>A wallet's or a trading site's assistant can call SecondLook's <code>check_token</code> and <code>search_tokens</code> through its <a href="bridge/agent-manifest.json">action bridge</a> before its user swaps.</p></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site">
+      <div class="wrap">
+        <p><strong>Information, not financial advice.</strong> SecondLook never says a token is safe and never tells you to buy, sell or hold. Crypto tokens can lose all their value.</p>
+        <p><strong>Data by Coingecko API</strong> (<a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko</a>, <a href="https://www.geckoterminal.com/" target="_blank" rel="noopener">GeckoTerminal</a>). Mint accounts read from Solana mainnet. SecondLook is not affiliated with CoinGecko, Solana Foundation or any token.</p>
+        <p>Built for the CoinGecko × Superteam Long Tail hackathon and the Open Agentic Web Challenge, with AI assistance. <a href="https://github.com/BLMDR/secondlook" target="_blank" rel="noopener">Source code</a>.</p>
+      </div>
+    </footer>
+  </body>
+</html>
