@@ -407,12 +407,20 @@ class SecondLookPage {
     }
   }
 
-  renderDataSettings() {
+  /**
+   * Show which data source is in use; after a save or forget, say so plainly.
+   *
+   * :param change: "saved", "forgotten" or undefined.
+   */
+  renderDataSettings(change) {
     const status = SecondLookPage.byId("data-status");
     const form = SecondLookPage.byId("data-form");
     const { plan } = DataSource.saved();
     if (form) form.plan.value = plan === "public" ? "pro" : plan;
-    if (status) status.textContent = `In use: ${DataSource.describe()}.`;
+    if (!status) return;
+    const prefix = change === "saved" ? "✓ Key saved in this browser. " : change === "forgotten" ? "✓ Key removed from this browser. " : "";
+    status.textContent = `${prefix}In use: ${DataSource.describe()}.`;
+    status.classList.toggle("saved", Boolean(change));
   }
 
   // ---------- wiring ----------
@@ -429,9 +437,10 @@ class SecondLookPage {
     const dataForm = SecondLookPage.byId("data-form");
     dataForm?.addEventListener("submit", (event) => {
       event.preventDefault();
+      const hadKey = dataForm.key.value.trim().length > 0;
       DataSource.save(dataForm.plan.value, dataForm.key.value);
       dataForm.key.value = "";
-      this.renderDataSettings();
+      this.renderDataSettings(hadKey ? "saved" : "forgotten");
     });
     document.addEventListener("click", (event) => {
       const button = event.target.closest?.("[data-action]");
@@ -454,7 +463,7 @@ class SecondLookPage {
       }
       if (action === "forget-key") {
         DataSource.save("pro", "");
-        this.renderDataSettings();
+        this.renderDataSettings("forgotten");
       }
     });
     this.renderHistory();
