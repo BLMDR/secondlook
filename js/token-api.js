@@ -341,6 +341,10 @@ export class TokenApi {
     const pool = TokenApi.poolFacts(pools);
     const holders = TokenApi.holderFacts(info, topHolders);
     const marketFacts = TokenApi.marketFacts(market, pools.length);
+    if (marketFacts && marketFacts.liquidityUsd === null && pool) {
+      // Very new tokens have no total yet; the deepest pool is the best lower bound.
+      marketFacts.liquidityUsd = pool.liquidityUsd;
+    }
     const report = {
       ok: true,
       checkedAt: new Date().toISOString(),
