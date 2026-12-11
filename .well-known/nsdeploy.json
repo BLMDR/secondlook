@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "second_look",
+      "front_man": "second_look_assistant",
+      "aliases": [
+        "second_look",
+        "second_look_assistant"
+      ],
+      "url": "second_look"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
