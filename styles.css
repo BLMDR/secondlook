@@ -189,3 +189,4 @@ table.rules tbody th { width: 22%; }
 aside .panel { position: static; }
 details.holders { margin: 6px 0 14px; }
 @media (max-width: 900px) { form.search .span4, form.search button { grid-column: span 2; } .flag { grid-template-columns: 1fr; } }
+#data-status.saved { color: #1f5f3a; font-weight: 700; }
