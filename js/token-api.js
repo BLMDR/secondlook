@@ -279,6 +279,24 @@ export class TokenApi {
       .slice(0, 8);
   }
 
+  /**
+   * Pick a token whose first pool opened minutes ago, to show what a brand-new token looks like.
+   *
+   * :return: {ok, address, symbol, poolCreatedAt} or {ok: false, reason}.
+   */
+  static async recentLaunch() {
+    const reply = await TokenApi.getJson(`/networks/${TokenApi.NETWORK}/new_pools?include=base_token`);
+    if (!reply.ok) return reply;
+    const tokens = new Map((reply.body.included || []).map((item) => [item.id, item.attributes || {}]));
+    for (const pool of reply.body.data || []) {
+      const token = tokens.get(pool.relationships?.base_token?.data?.id);
+      if (token?.address && (TokenApi.number(pool.attributes?.reserve_in_usd) || 0) >= 1000) {
+        return { ok: true, address: token.address, symbol: token.symbol, poolCreatedAt: pool.attributes?.pool_created_at || null };
+      }
+    }
+    return { ok: false, reason: "No new pool with at least $1,000 of liquidity right now. Try again in a minute." };
+  }
+
   static async tokenWithPools(mint) {
     return TokenApi.getJson(`/networks/${TokenApi.NETWORK}/tokens/${mint}?include=top_pools`);
   }
@@ -447,8 +465,9 @@ export class Flags {
     const flags = [
       ...Flags.authorityFlags(report.chain),
       ...Flags.extensionFlags(report.chain),
+      ...Flags.listingFlags(report.token),
       ...Flags.liquidityFlags(report),
-      ...Flags.poolFlags(report.pool),
+      ...Flags.poolFlags(report.pool, report.token),
       ...Flags.holderFlags(report.holders),
       ...Flags.coingeckoFlags(infoAttrs),
     ];
@@ -498,11 +517,24 @@ export class Flags {
     return [Flags.make("liquidity_ok", Flags.INFO, "Liquidity", `Pools hold about ${Flags.usd(liquidity)}.`, "coingecko")];
   }
 
-  static poolFlags(pool) {
+  static listingFlags(token) {
+    if (token.coingeckoId) {
+      return [Flags.make("listed", Flags.INFO, "Listed on CoinGecko", `CoinGecko tracks this token as "${token.coingeckoId}". A listing is not a safety check, but copycat tokens usually have none.`, "coingecko")];
+    }
+    return [Flags.make("not_listed", Flags.CAUTION, "Not listed on CoinGecko", "CoinGecko does not track this token as a coin yet. That is normal for very new tokens, and also for most copycats and scams.", "coingecko")];
+  }
+
+  /**
+   * Flags from the token's pools. The age check applies only to tokens CoinGecko does not
+   * list: for listed tokens the top pools are the most active ones, not the oldest.
+   */
+  static poolFlags(pool, token) {
     if (!pool) return [];
     const t = TokenApi.THRESHOLDS;
     const flags = [];
-    if (pool.ageDays !== null && pool.ageDays < t.poolAgeHighDays) flags.push(Flags.make("pool_new", Flags.HIGH, "Trading started less than a day ago", "Even the oldest of its top pools was created in the last 24 hours. Brand-new tokens are where most rug pulls happen.", "coingecko"));
+    if (token.coingeckoId) {
+      // Listed tokens have a trading history; their newest busy pools say nothing about age.
+    } else if (pool.ageDays !== null && pool.ageDays < t.poolAgeHighDays) flags.push(Flags.make("pool_new", Flags.HIGH, "Trading started less than a day ago", "Even the oldest of its top pools was created in the last 24 hours. Brand-new tokens are where most rug pulls happen.", "coingecko"));
     else if (pool.ageDays !== null && pool.ageDays < t.poolAgeCautionDays) flags.push(Flags.make("pool_young", Flags.CAUTION, "Trading started less than a week ago", `The oldest of its top pools is ${pool.ageDays} days old.`, "coingecko"));
     if (pool.buyers24h && pool.sellers24h && pool.sellers24h >= t.sellerRatioCaution * pool.buyers24h) {
       flags.push(Flags.make("selling_pressure", Flags.CAUTION, "More sellers than buyers", `In the last 24 hours ${pool.sellers24h} wallets sold and ${pool.buyers24h} bought in its deepest pool.`, "coingecko"));

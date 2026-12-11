@@ -298,7 +298,8 @@ class SecondLookPage {
       ["Liquidity, all pools", Format.usd(m.liquidityUsd), gt],
       ["Volume, 24h", Format.usd(m.volume24hUsd), gt],
       ["Deepest pool", p ? `${p.name || "—"}${p.dex ? ` on ${p.dex}` : ""}, ${Format.usd(p.liquidityUsd)}` : "—", report.sources.pool || gt],
-      ["Trading since (oldest top pool)", p?.ageDays !== null && p?.ageDays !== undefined ? `${p.ageDays} days` : "—", gt],
+      ["Listed on CoinGecko", report.token.coingeckoId ? `Yes (${report.token.coingeckoId})` : "No", gt],
+      ["Oldest of its top pools", p?.ageDays !== null && p?.ageDays !== undefined ? `${p.ageDays} days` : "—", gt],
       ["Wallets buying / selling, 24h (deepest pool)", p ? `${Format.count(p.buyers24h)} / ${Format.count(p.sellers24h)}` : "—", report.sources.pool || gt],
       ["Holders", Format.count(report.holders.count), gt],
       ["Top 10 holders' share", report.holders.top10Percent !== null ? `${report.holders.top10Percent.toFixed(1)}%` : "—", gt],
@@ -379,7 +380,8 @@ class SecondLookPage {
           row("Warnings", (r) => count(r, "high")),
           row("Points to watch", (r) => count(r, "caution")),
           row("Liquidity", (r) => Format.usd(r.market?.liquidityUsd)),
-          row("Trading since", (r) => (r.pool ? `${r.pool.ageDays ?? "—"} days` : "—")),
+          row("Listed on CoinGecko", (r) => (r.token.coingeckoId ? "Yes" : "No")),
+          row("Oldest top pool", (r) => (r.pool ? `${r.pool.ageDays ?? "—"} days` : "—")),
           row("Top 10 share", (r) => (r.holders.top10Percent !== null ? `${r.holders.top10Percent.toFixed(1)}%` : "—")),
           row("Mint authority", (r) => (r.chain.ok ? (r.chain.mintAuthority ? "Active" : "Revoked") : "Not read")),
           row("Freeze authority", (r) => (r.chain.ok ? (r.chain.freezeAuthority ? "Active" : "None") : "Not read")),
@@ -439,6 +441,16 @@ class SecondLookPage {
       if (action === "check") {
         if (form) form.query.value = address;
         this.check(address).catch(fail);
+      }
+      if (action === "newest") {
+        this.renderLoading("Finding a token launched in the last hour…");
+        TokenApi.recentLaunch()
+          .then((found) => {
+            if (!found.ok) return this.renderMessage(found.reason);
+            if (form) form.query.value = found.address;
+            return this.check(found.address);
+          })
+          .catch(fail);
       }
       if (action === "forget-key") {
         DataSource.save("pro", "");
