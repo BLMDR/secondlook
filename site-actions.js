@@ -55,7 +55,7 @@ class SiteActions {
   static searchAction() {
     return {
       name: "search_tokens",
-      description: "Find Solana tokens by name or ticker and show the candidates on the page, with address, liquidity and pool count. Use it when the visitor gives a name instead of an address. Several tokens can share a ticker: show the candidates and ask which address they mean, or check the one with by far the most liquidity and say so.",
+      description: "Find Solana tokens by name or ticker and show the candidates on the page, with address, liquidity across all pools and whether CoinGecko lists them (listed ones first). Use it when the visitor gives a name instead of an address. Several tokens can share a ticker, and copycats are common.",
       effect: "read",
       inputSchema: {
         type: "object",
